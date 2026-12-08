@@ -145,18 +145,12 @@ func goTo(_ space: Int) {
     }
 }
 
-let held = ProcessInfo.processInfo.environment["AGENT_CHROME_HELD"] != nil
+func lockScreen() {
+    // - One agent's Desktops at a time: an exclusive lock till exit, never passed to a child
 
-func underScreenLock(_ arguments: [String]) -> Never {
-    // - Run again under mac-queue's screen lock
-
-    setenv("AGENT_CHROME_HELD", "1", 1)
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    process.arguments = ["mac-queue", "screen", "--who", "agent-chrome:\(who)", "--", CommandLine.arguments[0]] + arguments
-    try! process.run()
-    process.waitUntilExit()
-    exit(process.terminationStatus)
+    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let descriptor = Darwin.open(root.appendingPathComponent("screen.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
+    guard descriptor >= 0, flock(descriptor, LOCK_EX) == 0 else { fail("screen lock: \(String(cString: strerror(errno)))") }
 }
 
 // - The commands
@@ -265,15 +259,11 @@ let positional = arguments.filter { !$0.hasPrefix("--") }
 
 switch positional.first {
 case "open":
-    if flags.contains("--desktop") && !held {
-        underScreenLock(Array(CommandLine.arguments.dropFirst()))
-    }
+    if flags.contains("--desktop") { lockScreen() }
     open(Run(who: who), url: positional.dropFirst().first, desktop: flags.contains("--desktop"), with: command)
 case "close":
     let run = Run(who: who)
-    if FileManager.default.fileExists(atPath: run.desktopFile.path) && !held && !flags.contains("--no-lock") {
-        underScreenLock(Array(CommandLine.arguments.dropFirst()))
-    }
+    if FileManager.default.fileExists(atPath: run.desktopFile.path) && !flags.contains("--no-lock") { lockScreen() }
     close(run)
 case "status":
     status()

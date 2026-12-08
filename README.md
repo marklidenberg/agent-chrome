@@ -22,7 +22,7 @@ agent-chrome help                      # all an agent needs
 ```
 
 - `--who <name>`: `$AGENT_CHROME_WHO`, else `default`
-- `--desktop`: a macOS Desktop of its own, needs [mac-queue](https://github.com/marklidenberg/mac-queue)
+- `--desktop`: a macOS Desktop of its own, one agent's Desktops switched at a time
 - A clone of the user's own profile carries no logins, Chrome's key stays behind; a clone of base keeps them
 
 ```text
